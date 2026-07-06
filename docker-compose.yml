@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lockgrid
+      POSTGRES_PASSWORD: lockgrid
+      POSTGRES_DB: lockgrid
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lockgrid"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+      DATABASE_URL: postgres://lockgrid:lockgrid@db:5432/lockgrid
+      JWT_SECRET: change-this-to-a-random-secret-in-production
+      JWT_ACCESS_TOKEN_EXPIRATION: 900
+      JWT_REFRESH_TOKEN_EXPIRATION: 604800
+      RUST_LOG: info
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
